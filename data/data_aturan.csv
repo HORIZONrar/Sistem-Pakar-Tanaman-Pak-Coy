@@ -1,0 +1,8 @@
+kode_aturan,tanaman,gejala,kode_penyakit
+SL-R01,Selada,"SL-G01, SL-G02",SL-P01
+SL-R02,Selada,"SL-G03, SL-G04",SL-P02
+SL-R03,Selada,"SL-G05, SL-G06, SL-G07",SL-P03
+SL-R04,Selada,"SL-G07, SL-G09",SL-P04
+SL-R05,Selada,"SL-G06, SL-G11, SL-G12, SL-G13, SL-G14",SL-P05
+SL-R06,Selada,"SL-G06, SL-G11, SL-G10, SL-G15, SL-G16, SL-G17",SL-P06
+SL-R07,Selada,"SL-G06, SL-G11, SL-G12, SL-G07, SL-G18",SL-P07
