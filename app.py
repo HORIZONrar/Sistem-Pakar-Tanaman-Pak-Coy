@@ -568,6 +568,8 @@ elif menu_selection == "Diagnosis Penyakit":
         if muat_skenario and selected_preset_name != "-- Pilih Skenario Kasus --":
             target_preset = next(p for p in presets if p["judul"] == selected_preset_name)
             st.session_state.selected_symptoms = target_preset["gejala"].copy()
+            for row in df_gejala_tanaman.itertuples():
+                st.session_state[f"chk_v4_{row.kode_gejala}"] = row.kode_gejala in st.session_state.selected_symptoms
             st.session_state.last_diagnosis = None
             st.success(f"Berhasil memuat skenario: {target_preset['judul']} (Target: {target_preset['target']})")
             st.rerun()
@@ -589,50 +591,49 @@ elif menu_selection == "Diagnosis Penyakit":
     with col_reset:
         if st.button("Hapus Pilihan", use_container_width=True, disabled=(jml_terpilih == 0)):
             st.session_state.selected_symptoms = []
+            for row in df_gejala_tanaman.itertuples():
+                st.session_state[f"chk_v4_{row.kode_gejala}"] = False
             st.session_state.last_diagnosis = None
             st.rerun()
 
-    # Filter Bagian Organ & Checklist Gejala
+    # Filter organ menggunakan satu daftar checkbox aktif agar tiap gejala
+    # hanya memiliki satu widget Streamlit dan state-nya tidak saling bertabrakan.
     organ_categories = ["Semua Bagian"] + sorted(list({
         METADATA_GEJALA.get(row["kode_gejala"], {}).get("organ", "Umum")
         for _, row in df_gejala_tanaman.iterrows()
     }))
+    organ_aktif = st.selectbox(
+        "Filter bagian tanaman:",
+        options=organ_categories,
+        key="filter_organ_diagnosis",
+    )
 
-    tab_organs = st.tabs(organ_categories)
+    filtered_gejala = []
+    for _, row in df_gejala_tanaman.iterrows():
+        kode = row["kode_gejala"]
+        nama = row["nama_gejala"]
+        meta = METADATA_GEJALA.get(kode, {"organ": "Umum", "deskripsi": nama})
+        if organ_aktif == "Semua Bagian" or meta["organ"] == organ_aktif:
+            filtered_gejala.append((kode, nama, meta))
 
-    for i, organ_name in enumerate(organ_categories):
-        with tab_organs[i]:
-            filtered_gejala = []
-            for _, row in df_gejala_tanaman.iterrows():
-                kode = row["kode_gejala"]
-                nama = row["nama_gejala"]
-                meta = METADATA_GEJALA.get(kode, {"organ": "Umum", "deskripsi": nama})
-                if organ_name == "Semua Bagian" or meta["organ"] == organ_name:
-                    filtered_gejala.append((kode, nama, meta))
+    col_left, col_right = st.columns(2)
+    half = (len(filtered_gejala) + 1) // 2
 
-            col_left, col_right = st.columns(2)
-            half = (len(filtered_gejala) + 1) // 2
-
-            for idx, (kode, nama, meta) in enumerate(filtered_gejala):
-                target_col = col_left if idx < half else col_right
-                with target_col:
-                    is_checked = kode in st.session_state.selected_symptoms
-                    label_chk = f"**[{kode}]** {nama}"
-                    
-                    checked = st.checkbox(
-                        label_chk,
-                        value=is_checked,
-                        key=f"chk_v3_{organ_name}_{kode}",
-                        help=f"Bagian: {meta['organ']} | Keterangan: {meta['deskripsi']}"
-                    )
-
-                    if checked and kode not in st.session_state.selected_symptoms:
-                        st.session_state.selected_symptoms.append(kode)
-                        st.rerun()
-                    elif not checked and kode in st.session_state.selected_symptoms:
-                        st.session_state.selected_symptoms.remove(kode)
-                        st.rerun()
-
+    for idx, (kode, nama, meta) in enumerate(filtered_gejala):
+        target_col = col_left if idx < half else col_right
+        with target_col:
+            checked = st.checkbox(
+                f"**[{kode}]** {nama}",
+                value=kode in st.session_state.selected_symptoms,
+                key=f"chk_v4_{kode}",
+                help=f"Bagian: {meta['organ']} | Keterangan: {meta['deskripsi']}",
+            )
+            if checked and kode not in st.session_state.selected_symptoms:
+                st.session_state.selected_symptoms.append(kode)
+                st.session_state.last_diagnosis = None
+            elif not checked and kode in st.session_state.selected_symptoms:
+                st.session_state.selected_symptoms.remove(kode)
+                st.session_state.last_diagnosis = None
     st.markdown("<br>", unsafe_allow_html=True)
 
     # --------------------------------------------------------------------------
@@ -1391,3 +1392,7 @@ elif menu_selection == "Riwayat Pemeriksaan":
                 mime="application/json",
                 use_container_width=True
             )
+
+
+
+
